@@ -1,0 +1,2154 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GroqCloud Clone — AI Inference Playground</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            groq: {
+              bg: '#0A0A0B',
+              panel: '#141416',
+              input: '#1C1C1F',
+              border: '#27272A',
+              hover: '#222226',
+              accent: '#F55036',
+              accentHover: '#FF634B',
+              muted: '#A1A1AA',
+              subtle: '#71717A',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #0A0A0B;
+      color: #F4F4F5;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Custom sleek dark scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272A;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3F3F46;
+    }
+
+    /* Custom range slider styling matching GroqCloud */
+    input[type='range'].groq-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: #27272A;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type='range'].groq-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #F55036;
+      border: 2px solid #0A0A0B;
+      cursor: pointer;
+      box-shadow: 0 0 0 1px rgba(245, 80, 54, 0.4);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type='range'].groq-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #FF634B;
+    }
+    input[type='range'].groq-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #F55036;
+      border: 2px solid #0A0A0B;
+      cursor: pointer;
+    }
+
+    /* Hide number input spinners */
+    input[type='number'].no-spinners::-webkit-inner-spin-button,
+    input[type='number'].no-spinners::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type='number'].no-spinners {
+      -moz-appearance: textfield;
+    }
+
+    /* Blinking cursor for active streaming */
+    @keyframes pulse-cursor {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.2; }
+    }
+    .stream-cursor {
+      display: inline-block;
+      width: 7px;
+      height: 14px;
+      background-color: #F55036;
+      vertical-align: text-bottom;
+      margin-left: 2px;
+      border-radius: 1px;
+      animation: pulse-cursor 0.85s infinite;
+    }
+
+    /* Sidebar transition */
+    #sidebar {
+      transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="bg-groq-bg text-zinc-100 h-screen overflow-hidden flex selection:bg-groq-accent/30 selection:text-white">
+
+  <!-- =========================================================
+       COLLAPSIBLE LEFT SIDEBAR NAVIGATION
+       ========================================================= -->
+  <aside
+    id="sidebar"
+    class="w-64 shrink-0 bg-groq-panel border-r border-groq-border flex flex-col justify-between h-full z-30 select-none"
+  >
+    <!-- Top: Brand + Nav -->
+    <div class="flex flex-col min-h-0">
+      <!-- Brand Header -->
+      <div id="sidebar-header" class="h-14 px-3.5 border-b border-groq-border flex items-center justify-between gap-2">
+        <div class="sidebar-brand flex items-center gap-2.5 min-w-0">
+          <!-- Custom fast-inference brand logo -->
+          <div class="w-8 h-8 rounded-lg bg-groq-accent/15 border border-groq-accent/40 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-groq-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+          </div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span class="text-sm font-semibold tracking-tight text-white truncate">GroqCloud <span class="text-groq-accent">Clone</span></span>
+            <span class="text-[10px] font-mono text-groq-subtle uppercase tracking-wider truncate">LPU™ Inference Engine</span>
+          </div>
+        </div>
+        <button
+          id="sidebar-toggle-btn"
+          title="Collapse Sidebar"
+          class="p-1.5 rounded-md text-groq-muted hover:text-white hover:bg-groq-hover transition-colors shrink-0"
+        >
+          <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="p-2.5 space-y-1">
+        <button
+          data-view="playground"
+          class="nav-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors bg-groq-accent/15 text-groq-accent border border-groq-accent/30"
+        >
+          <i data-lucide="terminal-square" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Playground</span>
+        </button>
+        <button
+          data-view="apikeys"
+          class="nav-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-groq-muted hover:text-white hover:bg-groq-hover border border-transparent"
+        >
+          <i data-lucide="key-round" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">API Keys</span>
+        </button>
+        <button
+          data-view="docs"
+          class="nav-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-groq-muted hover:text-white hover:bg-groq-hover border border-transparent"
+        >
+          <i data-lucide="book-open-text" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Quickstart Docs</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom: Optional Live API Key Input -->
+    <div class="p-3 border-t border-groq-border space-y-2.5">
+      <div class="sidebar-label space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="live-api-key-input" class="text-[11px] font-medium uppercase tracking-wider text-groq-muted flex items-center gap-1.5">
+            <i data-lucide="radio" class="w-3 h-3 text-groq-accent"></i>
+            Live API Key
+          </label>
+          <span id="inference-mode-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-groq-border">
+            SIMULATOR
+          </span>
+        </div>
+        <div class="relative flex items-center">
+          <input
+            id="live-api-key-input"
+            type="password"
+            placeholder="gsk_... (optional)"
+            autocomplete="off"
+            spellcheck="false"
+            class="w-full bg-groq-input border border-groq-border rounded-lg pl-2.5 pr-8 py-1.5 text-xs font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-groq-accent transition-colors"
+          />
+          <button
+            id="toggle-live-key-vis"
+            type="button"
+            title="Show/Hide Key"
+            class="absolute right-2 text-zinc-500 hover:text-zinc-200 transition-colors"
+          >
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <p class="text-[11px] leading-relaxed text-groq-subtle">
+          Stored in <code class="font-mono text-zinc-400">localStorage</code>. Leave blank for ultra-fast local streaming simulation.
+        </p>
+      </div>
+
+      <!-- Compact icon shown only when sidebar is collapsed -->
+      <button
+        id="collapsed-key-indicator"
+        title="Expand sidebar to configure Live API Key"
+        class="hidden w-full items-center justify-center p-2 rounded-lg bg-groq-input border border-groq-border text-groq-muted hover:text-white"
+      >
+        <i data-lucide="key" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </aside>
+
+  <!-- =========================================================
+       MAIN WORKSPACE AREA (Client-Side Views)
+       ========================================================= -->
+  <main class="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-groq-bg">
+
+    <!-- *******************************************************
+         VIEW 1: INTERACTIVE AI PLAYGROUND
+         ******************************************************* -->
+    <section id="view-playground" class="view-pane flex-1 flex flex-col min-h-0">
+
+      <!-- Top Prompting Strategy & Presets Bar -->
+      <header class="h-14 px-4 border-b border-groq-border bg-groq-panel/70 backdrop-blur flex items-center justify-between gap-3 shrink-0 overflow-x-auto">
+        <!-- Segmented Pill Toggle: Zero-Shot / One-Shot / Few-Shot -->
+        <div class="flex items-center gap-3 shrink-0">
+          <span class="text-xs font-medium text-groq-muted hidden sm:inline">Prompting:</span>
+          <div class="inline-flex p-1 rounded-lg bg-groq-bg border border-groq-border" role="tablist" aria-label="Prompting Strategy">
+            <button
+              data-strategy="zero"
+              class="strategy-pill px-3 py-1 rounded-md text-xs font-medium transition-all text-groq-muted hover:text-white"
+            >
+              Zero-Shot
+            </button>
+            <button
+              data-strategy="one"
+              class="strategy-pill px-3 py-1 rounded-md text-xs font-medium transition-all text-groq-muted hover:text-white"
+            >
+              One-Shot
+            </button>
+            <button
+              data-strategy="few"
+              class="strategy-pill px-3 py-1 rounded-md text-xs font-medium transition-all bg-groq-accent text-white shadow-sm"
+            >
+              Few-Shot
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick-load Presets + Drawer Toggle -->
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-[11px] font-medium text-groq-subtle hidden md:inline mr-0.5">Presets:</span>
+          <button
+            data-preset="sentiment"
+            class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-groq-input border border-groq-border text-zinc-300 hover:border-groq-accent/60 hover:text-white transition-colors flex items-center gap-1.5"
+          >
+            <i data-lucide="smile" class="w-3.5 h-3.5 text-groq-accent"></i>
+            Sentiment Classifier
+          </button>
+          <button
+            data-preset="json"
+            class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-groq-input border border-groq-border text-zinc-300 hover:border-groq-accent/60 hover:text-white transition-colors flex items-center gap-1.5"
+          >
+            <i data-lucide="braces" class="w-3.5 h-3.5 text-groq-accent"></i>
+            JSON Extractor
+          </button>
+          <button
+            data-preset="refactor"
+            class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-groq-input border border-groq-border text-zinc-300 hover:border-groq-accent/60 hover:text-white transition-colors flex items-center gap-1.5"
+          >
+            <i data-lucide="code-2" class="w-3.5 h-3.5 text-groq-accent"></i>
+            Code Refactor
+          </button>
+
+          <div class="h-4 w-px bg-groq-border mx-1 lg:hidden"></div>
+          <button
+            id="mobile-config-toggle"
+            title="Toggle Configuration Drawer"
+            class="lg:hidden p-1.5 rounded-md bg-groq-input border border-groq-border text-groq-muted hover:text-white"
+          >
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Playground Body: Center Column + Right Config Drawer -->
+      <div class="flex-1 flex min-h-0 overflow-hidden relative">
+
+        <!-- Center Column: Shot Builder + Chat Thread + Prompt Input -->
+        <div class="flex-1 flex flex-col min-w-0 min-h-0">
+
+          <!-- Dynamic Shot Examples Builder (Hidden in Zero-Shot) -->
+          <div id="shot-builder-container" class="border-b border-groq-border bg-groq-panel/40 shrink-0">
+            <!-- Collapsible Header -->
+            <div class="px-4 py-2.5 flex items-center justify-between gap-2">
+              <button
+                id="shot-collapse-btn"
+                type="button"
+                class="flex items-center gap-2 text-xs font-semibold text-zinc-200 hover:text-white transition-colors"
+              >
+                <i id="shot-collapse-icon" data-lucide="chevron-down" class="w-4 h-4 text-groq-muted transition-transform"></i>
+                <span id="shot-builder-title">Few-Shot Examples</span>
+                <span id="shot-count-badge" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-groq-accent/15 text-groq-accent border border-groq-accent/30">
+                  2 Shots
+                </span>
+              </button>
+
+              <div class="flex items-center gap-2">
+                <span id="shot-hint-text" class="text-[11px] text-groq-subtle hidden sm:inline">
+                  Injected as <code class="font-mono text-zinc-400">user</code> / <code class="font-mono text-zinc-400">assistant</code> turns before your prompt
+                </span>
+                <button
+                  id="add-shot-btn"
+                  type="button"
+                  class="px-2.5 py-1 rounded-md text-xs font-medium bg-groq-input border border-groq-border text-zinc-200 hover:border-groq-accent hover:text-white transition-colors flex items-center gap-1"
+                >
+                  <i data-lucide="plus" class="w-3.5 h-3.5 text-groq-accent"></i>
+                  Add Shot
+                </button>
+              </div>
+            </div>
+
+            <!-- Shot Cards List -->
+            <div id="shot-cards-wrapper" class="px-4 pb-3 max-h-60 overflow-y-auto space-y-2.5">
+              <!-- Dynamically rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Center Chat Thread -->
+          <div id="chat-thread" class="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5">
+            <!-- Dynamically rendered by JS -->
+          </div>
+
+          <!-- Bottom Prompt Bar -->
+          <div class="border-t border-groq-border bg-groq-panel/60 p-3 sm:p-4 shrink-0">
+            <div class="max-w-4xl mx-auto space-y-2.5">
+              <div class="relative rounded-xl bg-groq-input border border-groq-border focus-within:border-groq-accent transition-colors shadow-sm">
+                <textarea
+                  id="user-prompt-input"
+                  rows="3"
+                  placeholder="Enter your prompt... (Cmd/Ctrl + Enter to run)"
+                  class="w-full bg-transparent px-3.5 pt-3 pb-12 text-sm text-zinc-100 placeholder-zinc-500 resize-none focus:outline-none leading-relaxed"
+                ></textarea>
+
+                <!-- Bottom Action Toolbar inside Prompt Box -->
+                <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <button
+                      id="clear-chat-btn"
+                      type="button"
+                      class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-groq-muted hover:text-white hover:bg-groq-hover border border-transparent hover:border-groq-border transition-colors flex items-center gap-1.5"
+                    >
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      Clear Chat
+                    </button>
+                    <button
+                      id="view-code-btn"
+                      type="button"
+                      class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-300 bg-groq-panel border border-groq-border hover:border-zinc-500 hover:text-white transition-colors flex items-center gap-1.5"
+                    >
+                      <i data-lucide="code" class="w-3.5 h-3.5 text-groq-accent"></i>
+                      View Code
+                    </button>
+                  </div>
+
+                  <div class="flex items-center gap-2.5">
+                    <span class="hidden sm:inline text-[11px] font-mono text-groq-subtle">⌘/Ctrl + Enter</span>
+                    <button
+                      id="run-btn"
+                      type="button"
+                      class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-groq-accent hover:bg-groq-accentHover text-white shadow-sm transition-all flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                      <span>Run</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Configuration Drawer -->
+        <aside
+          id="config-drawer"
+          class="w-80 shrink-0 border-l border-groq-border bg-groq-panel flex flex-col h-full overflow-y-auto hidden lg:flex z-20"
+        >
+          <div class="p-4 border-b border-groq-border flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-groq-accent"></i>
+              Parameters
+            </h2>
+            <button
+              id="reset-params-btn"
+              type="button"
+              class="text-[11px] text-groq-muted hover:text-white transition-colors"
+            >
+              Reset defaults
+            </button>
+          </div>
+
+          <div class="p-4 space-y-5 flex-1">
+            <!-- Model Selector -->
+            <div class="space-y-1.5">
+              <label for="model-select" class="block text-xs font-medium text-zinc-300">Model</label>
+              <div class="relative">
+                <select
+                  id="model-select"
+                  class="w-full appearance-none bg-groq-input border border-groq-border rounded-lg px-3 py-2 pr-8 text-xs font-mono text-zinc-100 focus:outline-none focus:border-groq-accent transition-colors cursor-pointer"
+                >
+                  <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
+                  <option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option>
+                  <option value="mixtral-8x7b-32768">mixtral-8x7b-32768</option>
+                  <option value="deepseek-r1-distill-llama-70b">deepseek-r1-distill-llama-70b</option>
+                </select>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-groq-muted absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              </div>
+            </div>
+
+            <!-- System Prompt -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="system-prompt-input" class="block text-xs font-medium text-zinc-300">System Prompt</label>
+                <span class="text-[10px] font-mono text-groq-subtle">role: system</span>
+              </div>
+              <textarea
+                id="system-prompt-input"
+                rows="4"
+                placeholder="You are a helpful, ultra-fast AI assistant..."
+                class="w-full bg-groq-input border border-groq-border rounded-lg px-3 py-2 text-xs text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-groq-accent transition-colors resize-y leading-relaxed"
+              ></textarea>
+            </div>
+
+            <!-- Synchronized Sliders + Number Inputs -->
+            <!-- Temperature (0-2) -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="temp-number" class="text-xs font-medium text-zinc-300">Temperature</label>
+                <input
+                  id="temp-number"
+                  type="number"
+                  min="0"
+                  max="2"
+                  step="0.05"
+                  value="0.7"
+                  class="no-spinners w-16 bg-groq-input border border-groq-border rounded px-2 py-0.5 text-right text-xs font-mono text-zinc-100 focus:outline-none focus:border-groq-accent"
+                />
+              </div>
+              <input id="temp-slider" type="range" min="0" max="2" step="0.05" value="0.7" class="groq-slider" />
+            </div>
+
+            <!-- Max Tokens (1-8192) -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="max-tokens-number" class="text-xs font-medium text-zinc-300">Max Tokens</label>
+                <input
+                  id="max-tokens-number"
+                  type="number"
+                  min="1"
+                  max="8192"
+                  step="1"
+                  value="1024"
+                  class="no-spinners w-16 bg-groq-input border border-groq-border rounded px-2 py-0.5 text-right text-xs font-mono text-zinc-100 focus:outline-none focus:border-groq-accent"
+                />
+              </div>
+              <input id="max-tokens-slider" type="range" min="1" max="8192" step="1" value="1024" class="groq-slider" />
+            </div>
+
+            <!-- Top-P (0-1) -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="top-p-number" class="text-xs font-medium text-zinc-300">Top-P</label>
+                <input
+                  id="top-p-number"
+                  type="number"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value="1"
+                  class="no-spinners w-16 bg-groq-input border border-groq-border rounded px-2 py-0.5 text-right text-xs font-mono text-zinc-100 focus:outline-none focus:border-groq-accent"
+                />
+              </div>
+              <input id="top-p-slider" type="range" min="0" max="1" step="0.05" value="1" class="groq-slider" />
+            </div>
+
+            <!-- Toggles: JSON Mode & Stream Response -->
+            <div class="pt-2 border-t border-groq-border space-y-3">
+              <label class="flex items-center justify-between cursor-pointer group">
+                <div>
+                  <div class="text-xs font-medium text-zinc-200 group-hover:text-white">JSON Mode</div>
+                  <div class="text-[11px] text-groq-subtle">Force valid JSON output</div>
+                </div>
+                <input id="json-mode-toggle" type="checkbox" class="sr-only peer" />
+                <div class="w-9 h-5 bg-groq-input border border-groq-border rounded-full peer peer-checked:bg-groq-accent peer-checked:border-groq-accent relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-zinc-300 peer-checked:after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-4"></div>
+              </label>
+
+              <label class="flex items-center justify-between cursor-pointer group">
+                <div>
+                  <div class="text-xs font-medium text-zinc-200 group-hover:text-white">Stream Response</div>
+                  <div class="text-[11px] text-groq-subtle">Token-by-token SSE delivery</div>
+                </div>
+                <input id="stream-toggle" type="checkbox" checked class="sr-only peer" />
+                <div class="w-9 h-5 bg-groq-input border border-groq-border rounded-full peer peer-checked:bg-groq-accent peer-checked:border-groq-accent relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-zinc-300 peer-checked:after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-4"></div>
+              </label>
+            </div>
+
+            <!-- Active Strategy Summary Card -->
+            <div class="p-3 rounded-lg bg-groq-bg border border-groq-border space-y-1.5">
+              <div class="text-[11px] font-medium uppercase tracking-wider text-groq-muted flex items-center justify-between">
+                <span>Active Payload</span>
+                <span id="drawer-strategy-tag" class="font-mono text-groq-accent">Few-Shot</span>
+              </div>
+              <p id="drawer-payload-summary" class="text-[11px] font-mono text-zinc-400 leading-relaxed">
+                1 system + 2 example pairs + chat
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- *******************************************************
+         VIEW 2: API KEYS MANAGEMENT (Client-Side Tab)
+         ******************************************************* -->
+    <section id="view-apikeys" class="view-pane hidden flex-1 overflow-y-auto p-6 sm:p-8">
+      <div class="max-w-4xl mx-auto space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-groq-border pb-5">
+          <div>
+            <h1 class="text-xl font-semibold text-white tracking-tight">API Keys</h1>
+            <p class="text-sm text-groq-muted mt-1">
+              Manage your local mock GroqCloud API keys (<code class="font-mono text-xs text-groq-accent">gsk_...</code>) stored in browser <code class="font-mono text-xs text-zinc-300">localStorage</code>.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input
+              id="new-key-name-input"
+              type="text"
+              placeholder="Key label (e.g. prod-lpu-app)"
+              class="bg-groq-input border border-groq-border rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-groq-accent w-48"
+            />
+            <button
+              id="create-api-key-btn"
+              type="button"
+              class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-groq-accent hover:bg-groq-accentHover text-white transition-colors flex items-center gap-1.5 shrink-0"
+            >
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Create API Key
+            </button>
+          </div>
+        </div>
+
+        <!-- Keys Table -->
+        <div class="rounded-xl border border-groq-border bg-groq-panel overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-groq-border bg-groq-bg/60 text-[11px] font-mono uppercase tracking-wider text-groq-muted">
+                  <th class="py-3 px-4">Name</th>
+                  <th class="py-3 px-4">Secret Key</th>
+                  <th class="py-3 px-4">Created</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="api-keys-tbody" class="divide-y divide-groq-border text-sm">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-groq-panel border border-groq-border flex items-start gap-3 text-xs text-groq-muted">
+          <i data-lucide="shield-alert" class="w-4 h-4 text-groq-accent shrink-0 mt-0.5"></i>
+          <p class="leading-relaxed">
+            Keys generated here are client-side mock tokens for testing UI workflows and code snippets. To execute live requests against Groq's LPU API, paste a real <code class="font-mono text-zinc-200">gsk_</code> key from <span class="text-zinc-200">console.groq.com</span> into the <strong class="text-zinc-200">Live API Key</strong> box in the left sidebar.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- *******************************************************
+         VIEW 3: QUICKSTART DOCS (Client-Side Tab)
+         ******************************************************* -->
+    <section id="view-docs" class="view-pane hidden flex-1 overflow-y-auto p-6 sm:p-8">
+      <div class="max-w-4xl mx-auto space-y-8">
+        <div class="border-b border-groq-border pb-5">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-groq-accent/15 border border-groq-accent/30 text-groq-accent text-[11px] font-mono mb-2">
+            QUICKSTART REFERENCE
+          </div>
+          <h1 class="text-2xl font-semibold text-white tracking-tight">Zero-Shot vs. Few-Shot Prompting on GroqCloud</h1>
+          <p class="text-sm text-groq-muted mt-1.5 leading-relaxed">
+            Groq exposes an OpenAI-compatible <code class="font-mono text-xs text-zinc-200">/v1/chat/completions</code> endpoint. Switching from Zero-Shot to One-Shot or Few-Shot requires no new API parameters—simply interleave <code class="font-mono text-xs text-zinc-200">user</code> and <code class="font-mono text-xs text-zinc-200">assistant</code> demonstration turns inside the <code class="font-mono text-xs text-zinc-200">messages</code> array.
+          </p>
+        </div>
+
+        <!-- Comparison Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-groq-panel border border-groq-border space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-white">Zero-Shot Prompting</h3>
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">0 examples</span>
+            </div>
+            <p class="text-xs text-groq-muted leading-relaxed">
+              Sends only the <code class="font-mono text-zinc-300">system</code> instruction and the target <code class="font-mono text-zinc-300">user</code> query. Lowest token overhead and fastest TTFT, ideal for general reasoning and open-ended tasks.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-groq-panel border border-groq-border space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-white">One-Shot &amp; Few-Shot Prompting</h3>
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-groq-accent/15 text-groq-accent border border-groq-accent/30">1..N examples</span>
+            </div>
+            <p class="text-xs text-groq-muted leading-relaxed">
+              Prepends curated <code class="font-mono text-zinc-300">user</code> → <code class="font-mono text-zinc-300">assistant</code> pairs before the live query. Locks down output schema, classification labels, tone, and edge-case behavior without fine-tuning.
+            </p>
+          </div>
+        </div>
+
+        <!-- Python Side-by-Side Comparison -->
+        <div class="space-y-3">
+          <h2 class="text-base font-semibold text-white flex items-center gap-2">
+            <i data-lucide="terminal" class="w-4 h-4 text-groq-accent"></i>
+            Python SDK Payload Comparison
+          </h2>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Python Zero-Shot -->
+            <div class="rounded-xl border border-groq-border bg-groq-panel overflow-hidden flex flex-col">
+              <div class="px-3.5 py-2 border-b border-groq-border bg-groq-bg/60 flex items-center justify-between">
+                <span class="text-xs font-mono text-zinc-300">zero_shot.py</span>
+                <button data-copy-target="doc-py-zero" class="doc-copy-btn text-xs text-groq-muted hover:text-white flex items-center gap-1">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+                </button>
+              </div>
+              <pre id="doc-py-zero" class="p-4 text-xs font-mono text-zinc-200 overflow-x-auto leading-relaxed"><code>from groq import Groq
+
+client = Groq()
+
+completion = client.chat.completions.create(
+    model="llama-3.3-70b-versatile",
+    messages=[
+        {
+            "role": "system",
+            "content": "Classify ticket sentiment."
+        },
+        {
+            "role": "user",
+            "content": "LPU latency dropped to 35ms!"
+        }
+    ],
+    temperature=0.2,
+    max_tokens=256
+)
+
+print(completion.choices[0].message.content)</code></pre>
+            </div>
+
+            <!-- Python Few-Shot -->
+            <div class="rounded-xl border border-groq-border bg-groq-panel overflow-hidden flex flex-col">
+              <div class="px-3.5 py-2 border-b border-groq-border bg-groq-bg/60 flex items-center justify-between">
+                <span class="text-xs font-mono text-groq-accent">few_shot.py</span>
+                <button data-copy-target="doc-py-few" class="doc-copy-btn text-xs text-groq-muted hover:text-white flex items-center gap-1">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+                </button>
+              </div>
+              <pre id="doc-py-few" class="p-4 text-xs font-mono text-zinc-200 overflow-x-auto leading-relaxed"><code>from groq import Groq
+
+client = Groq()
+
+completion = client.chat.completions.create(
+    model="llama-3.3-70b-versatile",
+    messages=[
+        {"role": "system", "content": "Classify ticket sentiment."},
+        # Shot 1
+        {"role": "user", "content": "Checkout crashed twice."},
+        {"role": "assistant", "content": "NEG | urgency=high"},
+        # Shot 2
+        {"role": "user", "content": "Docs were clear and quick."},
+        {"role": "assistant", "content": "POS | urgency=low"},
+        # Live Query
+        {"role": "user", "content": "LPU latency dropped to 35ms!"}
+    ],
+    temperature=0.2,
+    max_tokens=256
+)
+
+print(completion.choices[0].message.content)</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- cURL Comparison -->
+        <div class="space-y-3">
+          <h2 class="text-base font-semibold text-white flex items-center gap-2">
+            <i data-lucide="globe" class="w-4 h-4 text-groq-accent"></i>
+            cURL REST Payloads
+          </h2>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-groq-border bg-groq-panel overflow-hidden">
+              <div class="px-3.5 py-2 border-b border-groq-border bg-groq-bg/60 flex items-center justify-between">
+                <span class="text-xs font-mono text-zinc-300">Zero-Shot (cURL)</span>
+                <button data-copy-target="doc-curl-zero" class="doc-copy-btn text-xs text-groq-muted hover:text-white flex items-center gap-1">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+                </button>
+              </div>
+              <pre id="doc-curl-zero" class="p-4 text-xs font-mono text-zinc-200 overflow-x-auto leading-relaxed"><code>curl https://api.groq.com/openai/v1/chat/completions \
+  -H "Authorization: Bearer $GROQ_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "llama-3.1-8b-instant",
+    "messages": [
+      {"role": "system", "content": "Extract entities as JSON."},
+      {"role": "user", "content": "Meet Maya at 4pm in Austin."}
+    ]
+  }'</code></pre>
+            </div>
+
+            <div class="rounded-xl border border-groq-border bg-groq-panel overflow-hidden">
+              <div class="px-3.5 py-2 border-b border-groq-border bg-groq-bg/60 flex items-center justify-between">
+                <span class="text-xs font-mono text-groq-accent">Few-Shot (cURL)</span>
+                <button data-copy-target="doc-curl-few" class="doc-copy-btn text-xs text-groq-muted hover:text-white flex items-center gap-1">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+                </button>
+              </div>
+              <pre id="doc-curl-few" class="p-4 text-xs font-mono text-zinc-200 overflow-x-auto leading-relaxed"><code>curl https://api.groq.com/openai/v1/chat/completions \
+  -H "Authorization: Bearer $GROQ_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "llama-3.1-8b-instant",
+    "messages": [
+      {"role": "system", "content": "Extract entities as JSON."},
+      {"role": "user", "content": "Call Liam tomorrow in NYC."},
+      {"role": "assistant", "content": "{\"person\":\"Liam\",\"city\":\"NYC\"}"},
+      {"role": "user", "content": "Meet Maya at 4pm in Austin."}
+    ]
+  }'</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       "VIEW CODE" MODAL (cURL / Python / JavaScript)
+       ========================================================= -->
+  <div
+    id="code-modal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="code-modal-title"
+  >
+    <div class="w-full max-w-3xl rounded-2xl bg-groq-panel border border-groq-border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 border-b border-groq-border flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="code-2" class="w-4 h-4 text-groq-accent"></i>
+          <h3 id="code-modal-title" class="text-sm font-semibold text-white">Export Request Code</h3>
+          <span id="modal-strategy-badge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-groq-accent/15 text-groq-accent border border-groq-accent/30">
+            Few-Shot
+          </span>
+        </div>
+        <button id="close-code-modal" class="p-1.5 rounded-lg text-groq-muted hover:text-white hover:bg-groq-hover transition-colors">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Language Tabs + Copy -->
+      <div class="px-5 py-2.5 border-b border-groq-border bg-groq-bg/60 flex items-center justify-between">
+        <div class="inline-flex p-0.5 rounded-lg bg-groq-input border border-groq-border">
+          <button data-lang="curl" class="code-lang-tab px-3 py-1 rounded-md text-xs font-mono font-medium bg-groq-accent text-white">cURL</button>
+          <button data-lang="python" class="code-lang-tab px-3 py-1 rounded-md text-xs font-mono font-medium text-groq-muted hover:text-white">Python</button>
+          <button data-lang="javascript" class="code-lang-tab px-3 py-1 rounded-md text-xs font-mono font-medium text-groq-muted hover:text-white">JavaScript</button>
+        </div>
+
+        <button
+          id="copy-modal-code-btn"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-groq-input border border-groq-border text-zinc-200 hover:border-groq-accent hover:text-white transition-colors flex items-center gap-1.5"
+        >
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>Copy Code</span>
+        </button>
+      </div>
+
+      <!-- Generated Code Area -->
+      <div class="flex-1 overflow-auto p-5 bg-[#0C0C0E]">
+        <pre id="modal-code-output" class="text-xs font-mono text-zinc-200 leading-relaxed whitespace-pre"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="pointer-events-none fixed bottom-5 right-5 z-50 opacity-0 translate-y-2 transition-all duration-200 px-3.5 py-2 rounded-lg bg-groq-panel border border-groq-border shadow-xl text-xs font-medium text-white flex items-center gap-2"
+  >
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-groq-accent"></i>
+    <span id="toast-message">Copied to clipboard</span>
+  </div>
+
+  <!-- =========================================================
+       APPLICATION LOGIC (Vanilla JavaScript)
+       ========================================================= -->
+  <script>
+    (() => {
+      'use strict';
+
+      // -------------------------------------------------------
+      // 1. PRESETS & DEFAULT STATE
+      // -------------------------------------------------------
+      const PRESETS = {
+        sentiment: {
+          name: 'Sentiment Classifier',
+          strategy: 'few',
+          systemPrompt:
+            'You are a precision customer-feedback sentiment classifier. Classify each message with exact label, confidence score, and key driver matching the examples.',
+          jsonMode: false,
+          shots: [
+            {
+              user: 'The inference latency dropped from 400ms to 38ms after switching models!',
+              assistant: 'Sentiment: POSITIVE | Confidence: 0.98 | Key Driver: Dramatic latency reduction',
+            },
+            {
+              user: 'Billing page threw a 500 error twice when updating our team card.',
+              assistant: 'Sentiment: NEGATIVE | Confidence: 0.95 | Key Driver: Checkout/billing reliability failure',
+            },
+            {
+              user: 'We upgraded to the enterprise tier yesterday; waiting on SSO setup.',
+              assistant: 'Sentiment: NEUTRAL | Confidence: 0.87 | Key Driver: Account onboarding in progress',
+            },
+          ],
+          sampleInput: 'Streaming tokens feel instantaneous, though dark mode docs were slightly hard to find.',
+        },
+        json: {
+          name: 'JSON Extractor',
+          strategy: 'few',
+          systemPrompt:
+            'Extract structured entities from unstructured text. Return strictly valid JSON with keys: person, company, date, amount_usd.',
+          jsonMode: true,
+          shots: [
+            {
+              user: 'Elena Vance from Northstar Robotics approved a $14,500 invoice on Oct 12.',
+              assistant: JSON.stringify(
+                { person: 'Elena Vance', company: 'Northstar Robotics', date: 'Oct 12', amount_usd: 14500 },
+                null,
+                2
+              ),
+            },
+            {
+              user: 'Marcus Chen at Helios AI signed the $4,200 pilot contract for November 3.',
+              assistant: JSON.stringify(
+                { person: 'Marcus Chen', company: 'Helios AI', date: 'November 3', amount_usd: 4200 },
+                null,
+                2
+              ),
+            },
+          ],
+          sampleInput: 'Sophia Patel from Vertex Cloud scheduled a $28,000 renewal for December 15.',
+        },
+        refactor: {
+          name: 'Code Refactor',
+          strategy: 'one',
+          systemPrompt:
+            'You are a senior staff engineer. Refactor legacy JavaScript into concise, modern ES2023 code with early returns, clear naming, and zero mutation.',
+          jsonMode: false,
+          shots: [
+            {
+              user:
+                'Refactor:\n```js\nfunction getActiveEmails(users) {\n  var res = [];\n  for (var i = 0; i < users.length; i++) {\n    if (users[i].active == true) {\n      res.push(users[i].email.toLowerCase());\n    }\n  }\n  return res;\n}\n```',
+              assistant:
+                '```js\nconst getActiveEmails = (users = []) =>\n  users\n    .filter(({ active }) => Boolean(active))\n    .map(({ email }) => email.toLowerCase());\n```\n\n**Improvements:** Replaced `var` and manual indexing with declarative `.filter()` / `.map()`, strict boolean coercion, and a default parameter guard.',
+            },
+          ],
+          sampleInput:
+            'Refactor:\n```js\nfunction sumPaidOrders(orders) {\n  var total = 0;\n  if (orders != null) {\n    for (var i = 0; i < orders.length; i++) {\n      if (orders[i].status === "paid") {\n        total = total + orders[i].amount;\n      }\n    }\n  }\n  return total;\n}\n```',
+        },
+      };
+
+      const MODEL_PROFILES = {
+        'llama-3.3-70b-versatile': { baseSpeed: 315, ttftRange: [62, 105] },
+        'llama-3.1-8b-instant': { baseSpeed: 840, ttftRange: [24, 52] },
+        'mixtral-8x7b-32768': { baseSpeed: 520, ttftRange: [40, 76] },
+        'deepseek-r1-distill-llama-70b': { baseSpeed: 290, ttftRange: [75, 120] },
+      };
+
+      const DEFAULT_PARAMS = {
+        model: 'llama-3.3-70b-versatile',
+        systemPrompt: PRESETS.sentiment.systemPrompt,
+        temperature: 0.7,
+        maxTokens: 1024,
+        topP: 1.0,
+        jsonMode: false,
+        stream: true,
+      };
+
+      const state = {
+        activeView: 'playground',
+        sidebarCollapsed: false,
+        strategy: 'few', // 'zero' | 'one' | 'few'
+        shotsCollapsed: false,
+        shots: structuredClone(PRESETS.sentiment.shots),
+        messages: [], // { id, role: 'user'|'assistant', content, telemetry?, streaming?, error? }
+        params: structuredClone(DEFAULT_PARAMS),
+        liveApiKey: localStorage.getItem('groq_clone_live_key') || '',
+        mockKeys: JSON.parse(localStorage.getItem('groq_clone_mock_keys') || 'null') || [
+          {
+            id: 'key_default_1',
+            name: 'default-playground-key',
+            key: 'gsk_9xK4mP2vL8qR7tW1nZ5bC3dF6hJ0yU8sA4eG7iO2pQ5wV1xN',
+            created: new Date().toISOString().split('T')[0],
+            revealed: false,
+          },
+        ],
+        modalLang: 'curl',
+        isRunning: false,
+        abortController: null,
+      };
+
+      // -------------------------------------------------------
+      // 2. DOM REFERENCES
+      // -------------------------------------------------------
+      const el = {
+        sidebar: document.getElementById('sidebar'),
+        sidebarToggleBtn: document.getElementById('sidebar-toggle-btn'),
+        collapsedKeyIndicator: document.getElementById('collapsed-key-indicator'),
+        navTabBtns: document.querySelectorAll('.nav-tab-btn'),
+        viewPanes: document.querySelectorAll('.view-pane'),
+
+        liveApiKeyInput: document.getElementById('live-api-key-input'),
+        toggleLiveKeyVis: document.getElementById('toggle-live-key-vis'),
+        inferenceModeBadge: document.getElementById('inference-mode-badge'),
+
+        strategyPills: document.querySelectorAll('.strategy-pill'),
+        presetBtns: document.querySelectorAll('.preset-btn'),
+
+        shotBuilderContainer: document.getElementById('shot-builder-container'),
+        shotCollapseBtn: document.getElementById('shot-collapse-btn'),
+        shotCollapseIcon: document.getElementById('shot-collapse-icon'),
+        shotBuilderTitle: document.getElementById('shot-builder-title'),
+        shotCountBadge: document.getElementById('shot-count-badge'),
+        addShotBtn: document.getElementById('add-shot-btn'),
+        shotCardsWrapper: document.getElementById('shot-cards-wrapper'),
+
+        chatThread: document.getElementById('chat-thread'),
+        userPromptInput: document.getElementById('user-prompt-input'),
+        runBtn: document.getElementById('run-btn'),
+        clearChatBtn: document.getElementById('clear-chat-btn'),
+        viewCodeBtn: document.getElementById('view-code-btn'),
+
+        configDrawer: document.getElementById('config-drawer'),
+        mobileConfigToggle: document.getElementById('mobile-config-toggle'),
+        resetParamsBtn: document.getElementById('reset-params-btn'),
+        modelSelect: document.getElementById('model-select'),
+        systemPromptInput: document.getElementById('system-prompt-input'),
+        tempSlider: document.getElementById('temp-slider'),
+        tempNumber: document.getElementById('temp-number'),
+        maxTokensSlider: document.getElementById('max-tokens-slider'),
+        maxTokensNumber: document.getElementById('max-tokens-number'),
+        topPSlider: document.getElementById('top-p-slider'),
+        topPNumber: document.getElementById('top-p-number'),
+        jsonModeToggle: document.getElementById('json-mode-toggle'),
+        streamToggle: document.getElementById('stream-toggle'),
+        drawerStrategyTag: document.getElementById('drawer-strategy-tag'),
+        drawerPayloadSummary: document.getElementById('drawer-payload-summary'),
+
+        newKeyNameInput: document.getElementById('new-key-name-input'),
+        createApiKeyBtn: document.getElementById('create-api-key-btn'),
+        apiKeysTbody: document.getElementById('api-keys-tbody'),
+
+        codeModal: document.getElementById('code-modal'),
+        closeCodeModal: document.getElementById('close-code-modal'),
+        modalStrategyBadge: document.getElementById('modal-strategy-badge'),
+        codeLangTabs: document.querySelectorAll('.code-lang-tab'),
+        copyModalCodeBtn: document.getElementById('copy-modal-code-btn'),
+        modalCodeOutput: document.getElementById('modal-code-output'),
+
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message'),
+      };
+
+      // -------------------------------------------------------
+      // 3. UTILITIES (Escape HTML, Toast, Clipboard, Tokens)
+      // -------------------------------------------------------
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toastMessage.textContent = msg;
+        el.toast.classList.remove('opacity-0', 'translate-y-2');
+        el.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.add('opacity-0', 'translate-y-2');
+          el.toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2200);
+      }
+
+      async function copyText(text, label = 'Copied to clipboard') {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(label);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(label);
+        }
+      }
+
+      function estimateTokens(text) {
+        if (!text) return 0;
+        return Math.max(1, Math.ceil(text.trim().length / 3.8));
+      }
+
+      function getActiveShots() {
+        if (state.strategy === 'zero') return [];
+        if (state.strategy === 'one') {
+          if (state.shots.length === 0) {
+            state.shots.push({ user: '', assistant: '' });
+          }
+          return [state.shots[0]];
+        }
+        return state.shots;
+      }
+
+      function getStrategyLabel(countOverride) {
+        if (state.strategy === 'zero') return 'Zero-Shot';
+        if (state.strategy === 'one') return '1-Shot';
+        const count = countOverride ?? getActiveShots().filter((s) => s.user.trim() || s.assistant.trim()).length;
+        return `${count}-Shot`;
+      }
+
+      function buildApiMessages(pendingUserText = '') {
+        const msgs = [];
+        if (state.params.systemPrompt.trim()) {
+          msgs.push({ role: 'system', content: state.params.systemPrompt.trim() });
+        }
+        const activeShots = getActiveShots();
+        for (const shot of activeShots) {
+          if (shot.user.trim() || shot.assistant.trim()) {
+            msgs.push({ role: 'user', content: shot.user.trim() || '(example input)' });
+            msgs.push({ role: 'assistant', content: shot.assistant.trim() || '(example output)' });
+          }
+        }
+        for (const m of state.messages) {
+          if (m.role === 'user' || (m.role === 'assistant' && !m.error)) {
+            msgs.push({ role: m.role, content: m.content });
+          }
+        }
+        if (pendingUserText.trim()) {
+          msgs.push({ role: 'user', content: pendingUserText.trim() });
+        }
+        return msgs;
+      }
+
+      // -------------------------------------------------------
+      // 4. MARKDOWN / CODE BLOCK RENDERER WITH COPY BUTTON
+      // -------------------------------------------------------
+      function formatAssistantContent(rawText) {
+        const parts = [];
+        const codeBlockRegex = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
+        let lastIndex = 0;
+        let match;
+
+        while ((match = codeBlockRegex.exec(rawText)) !== null) {
+          if (match.index > lastIndex) {
+            parts.push({ type: 'text', value: rawText.slice(lastIndex, match.index) });
+          }
+          parts.push({ type: 'code', lang: match[1] || 'text', value: match[2].replace(/\n$/, '') });
+          lastIndex = codeBlockRegex.lastIndex;
+        }
+        if (lastIndex < rawText.length) {
+          parts.push({ type: 'text', value: rawText.slice(lastIndex) });
+        }
+
+        // If JSON mode is enabled and there were no code fences, wrap pure JSON nicely
+        if (parts.length === 1 && parts[0].type === 'text' && state.params.jsonMode) {
+          const trimmed = parts[0].value.trim();
+          if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+            parts[0] = { type: 'code', lang: 'json', value: trimmed };
+          }
+        }
+
+        return parts
+          .map((part) => {
+            if (part.type === 'code') {
+              const encoded = encodeURIComponent(part.value);
+              return `
+                <div class="my-2.5 rounded-lg border border-groq-border bg-[#0B0B0D] overflow-hidden">
+                  <div class="px-3 py-1.5 border-b border-groq-border bg-groq-panel/80 flex items-center justify-between">
+                    <span class="text-[11px] font-mono text-groq-muted">${escapeHtml(part.lang)}</span>
+                    <button
+                      type="button"
+                      data-code-copy="${encoded}"
+                      class="msg-code-copy-btn text-[11px] font-medium text-groq-muted hover:text-white flex items-center gap-1 transition-colors"
+                    >
+                      <i data-lucide="copy" class="w-3 h-3"></i>
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                  <pre class="p-3 text-xs font-mono text-zinc-100 overflow-x-auto leading-relaxed"><code>${escapeHtml(part.value)}</code></pre>
+                </div>
+              `;
+            }
+
+            // Format inline markdown safely
+            let html = escapeHtml(part.value);
+            html = html.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-groq-input border border-groq-border font-mono text-[12px] text-zinc-200">$1</code>');
+            html = html.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-white">$1</strong>');
+            html = html.replace(/\n/g, '<br />');
+            return `<div class="leading-relaxed">${html}</div>`;
+          })
+          .join('');
+      }
+
+      // -------------------------------------------------------
+      // 5. RENDERING FUNCTIONS
+      // -------------------------------------------------------
+      function renderSidebarModeBadge() {
+        const hasKey = Boolean(state.liveApiKey.trim());
+        el.inferenceModeBadge.textContent = hasKey ? 'LIVE API' : 'SIMULATOR';
+        el.inferenceModeBadge.className = hasKey
+          ? 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+          : 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-groq-border';
+      }
+
+      function renderStrategyUI() {
+        // Update segmented pills
+        el.strategyPills.forEach((btn) => {
+          const isActive = btn.dataset.strategy === state.strategy;
+          btn.className = isActive
+            ? 'strategy-pill px-3 py-1 rounded-md text-xs font-medium transition-all bg-groq-accent text-white shadow-sm'
+            : 'strategy-pill px-3 py-1 rounded-md text-xs font-medium transition-all text-groq-muted hover:text-white';
+        });
+
+        // Show / Hide Shot Builder (Zero-Shot hides it completely)
+        if (state.strategy === 'zero') {
+          el.shotBuilderContainer.classList.add('hidden');
+        } else {
+          el.shotBuilderContainer.classList.remove('hidden');
+          const activeShots = getActiveShots();
+          const isOneShot = state.strategy === 'one';
+
+          el.shotBuilderTitle.textContent = isOneShot ? 'One-Shot Example' : 'Few-Shot Examples';
+          el.shotCountBadge.textContent = isOneShot ? '1 Shot' : `${activeShots.length} Shot${activeShots.length === 1 ? '' : 's'}`;
+          el.addShotBtn.classList.toggle('hidden', isOneShot);
+
+          if (state.shotsCollapsed) {
+            el.shotCardsWrapper.classList.add('hidden');
+            el.shotCollapseIcon.classList.add('-rotate-90');
+          } else {
+            el.shotCardsWrapper.classList.remove('hidden');
+            el.shotCollapseIcon.classList.remove('-rotate-90');
+          }
+
+          renderShotCards(activeShots, isOneShot);
+        }
+
+        renderPayloadSummary();
+      }
+
+      function renderShotCards(activeShots, isOneShot) {
+        el.shotCardsWrapper.innerHTML = activeShots
+          .map(
+            (shot, idx) => `
+          <div class="rounded-lg border border-groq-border bg-groq-bg/80 p-2.5 space-y-2" data-shot-index="${idx}">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-mono font-medium text-groq-muted">
+                ${isOneShot ? 'EXAMPLE PAIR' : `SHOT #${idx + 1}`}
+              </span>
+              ${
+                !isOneShot
+                  ? `<button
+                      type="button"
+                      data-remove-shot="${idx}"
+                      title="Delete Shot"
+                      class="remove-shot-btn p-1 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                    >
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>`
+                  : ''
+              }
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[10px] font-mono uppercase tracking-wider text-groq-subtle mb-1">User Input</label>
+                <textarea
+                  rows="2"
+                  data-shot-field="user"
+                  data-shot-idx="${idx}"
+                  placeholder="Example user input..."
+                  class="shot-textarea w-full bg-groq-input border border-groq-border rounded-md px-2.5 py-1.5 text-xs font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-groq-accent resize-y"
+                >${escapeHtml(shot.user)}</textarea>
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono uppercase tracking-wider text-groq-accent/90 mb-1">Expected Assistant Output</label>
+                <textarea
+                  rows="2"
+                  data-shot-field="assistant"
+                  data-shot-idx="${idx}"
+                  placeholder="Expected assistant response..."
+                  class="shot-textarea w-full bg-groq-input border border-groq-border rounded-md px-2.5 py-1.5 text-xs font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-groq-accent resize-y"
+                >${escapeHtml(shot.assistant)}</textarea>
+              </div>
+            </div>
+          </div>
+        `
+          )
+          .join('');
+
+        lucide.createIcons();
+      }
+
+      function renderPayloadSummary() {
+        const activeShots = getActiveShots().filter((s) => s.user.trim() || s.assistant.trim());
+        const sysCount = state.params.systemPrompt.trim() ? 1 : 0;
+        el.drawerStrategyTag.textContent = getStrategyLabel(activeShots.length);
+        el.drawerPayloadSummary.textContent = `${sysCount} system + ${activeShots.length} shot pair${activeShots.length === 1 ? '' : 's'} (${activeShots.length * 2} msgs) + ${state.messages.length} chat msgs`;
+      }
+
+      function renderChatThread() {
+        if (state.messages.length === 0) {
+          el.chatThread.innerHTML = `
+            <div class="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto space-y-4 py-10">
+              <div class="w-12 h-12 rounded-2xl bg-groq-panel border border-groq-border flex items-center justify-center">
+                <i data-lucide="zap" class="w-6 h-6 text-groq-accent"></i>
+              </div>
+              <div class="space-y-1.5">
+                <h3 class="text-base font-semibold text-white">Ready for Ultra-Fast Inference</h3>
+                <p class="text-xs text-groq-muted leading-relaxed">
+                  Currently configured for <span class="font-mono text-groq-accent">${escapeHtml(getStrategyLabel())}</span> prompting with
+                  <span class="font-mono text-zinc-200">${escapeHtml(state.params.model)}</span>.
+                  Choose a preset above or type your prompt below.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <span class="px-2.5 py-1 rounded-md bg-groq-panel border border-groq-border text-[11px] font-mono text-groq-muted">Zero-Shot</span>
+                <span class="px-2.5 py-1 rounded-md bg-groq-panel border border-groq-border text-[11px] font-mono text-groq-muted">One-Shot</span>
+                <span class="px-2.5 py-1 rounded-md bg-groq-panel border border-groq-border text-[11px] font-mono text-groq-muted">Few-Shot</span>
+              </div>
+            </div>
+          `;
+          lucide.createIcons();
+          renderPayloadSummary();
+          return;
+        }
+
+        el.chatThread.innerHTML = state.messages
+          .map((msg) => {
+            if (msg.role === 'user') {
+              return `
+                <div class="max-w-4xl mx-auto flex justify-end">
+                  <div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-groq-input border border-groq-border px-4 py-3 text-sm text-zinc-100 whitespace-pre-wrap leading-relaxed">
+                    ${escapeHtml(msg.content)}
+                  </div>
+                </div>
+              `;
+            }
+
+            // Assistant message + Telemetry Badge
+            const t = msg.telemetry;
+            const telemetryHtml = t
+              ? `
+                <div class="mt-2.5 pt-2 border-t border-groq-border/70 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-groq-muted">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-groq-bg border border-groq-border text-zinc-300">
+                    ${escapeHtml(t.strategy)}
+                  </span>
+                  <span>TTFT: <strong class="text-zinc-200">${t.ttftMs} ms</strong></span>
+                  <span>Speed: <strong class="text-groq-accent">${t.tokensPerSec} T/s</strong></span>
+                  <span>Total: <strong class="text-zinc-200">${t.totalTokens} tokens</strong></span>
+                  <span class="ml-auto text-[10px] text-groq-subtle">${escapeHtml(t.mode)}</span>
+                </div>
+              `
+              : '';
+
+            const bodyHtml = msg.error
+              ? `<div class="text-xs font-mono text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-3">${escapeHtml(msg.content)}</div>`
+              : `${formatAssistantContent(msg.content)}${msg.streaming ? '<span class="stream-cursor"></span>' : ''}`;
+
+            return `
+              <div class="max-w-4xl mx-auto flex items-start gap-3">
+                <div class="w-7 h-7 rounded-lg bg-groq-accent/15 border border-groq-accent/40 flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-3.5 h-3.5 text-groq-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                  </svg>
+                </div>
+                <div class="flex-1 min-w-0 rounded-2xl rounded-tl-sm bg-groq-panel border border-groq-border px-4 py-3 text-sm text-zinc-200">
+                  <div class="text-[11px] font-mono text-groq-subtle mb-1.5 flex items-center justify-between">
+                    <span>${escapeHtml(msg.model || state.params.model)}</span>
+                    ${
+                      !msg.streaming && !msg.error
+                        ? `<button type="button" data-full-copy="${encodeURIComponent(msg.content)}" class="msg-full-copy-btn text-groq-muted hover:text-white flex items-center gap-1 transition-colors">
+                            <i data-lucide="copy" class="w-3 h-3"></i> Copy
+                           </button>`
+                        : ''
+                    }
+                  </div>
+                  ${bodyHtml.replace(/^/, `<div id="msg-body-${msg.id}">`).replace(/$/, '</div>')}
+                  ${telemetryHtml}
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        lucide.createIcons();
+        el.chatThread.scrollTop = el.chatThread.scrollHeight;
+        renderPayloadSummary();
+      }
+
+      function renderApiKeysTable() {
+        if (state.mockKeys.length === 0) {
+          el.apiKeysTbody.innerHTML = `
+            <tr>
+              <td colspan="4" class="py-8 text-center text-xs text-groq-muted">
+                No API keys yet. Click <strong class="text-white">Create API Key</strong> above to generate one.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        el.apiKeysTbody.innerHTML = state.mockKeys
+          .map((item) => {
+            const masked = `${item.key.slice(0, 8)}••••••••••••••••••••••••${item.key.slice(-4)}`;
+            const shown = item.revealed ? item.key : masked;
+            return `
+              <tr class="hover:bg-groq-hover/50 transition-colors">
+                <td class="py-3 px-4 font-medium text-zinc-200">${escapeHtml(item.name)}</td>
+                <td class="py-3 px-4 font-mono text-xs text-zinc-300">
+                  <div class="flex items-center gap-2">
+                    <span>${escapeHtml(shown)}</span>
+                    <button data-reveal-key="${item.id}" title="Reveal/Mask" class="text-zinc-500 hover:text-zinc-200">
+                      <i data-lucide="${item.revealed ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </td>
+                <td class="py-3 px-4 font-mono text-xs text-groq-muted">${escapeHtml(item.created)}</td>
+                <td class="py-3 px-4 text-right">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button
+                      data-copy-key="${item.id}"
+                      class="px-2.5 py-1 rounded-md text-xs font-medium bg-groq-input border border-groq-border text-zinc-300 hover:border-groq-accent hover:text-white transition-colors inline-flex items-center gap-1"
+                    >
+                      <i data-lucide="copy" class="w-3 h-3"></i> Copy
+                    </button>
+                    <button
+                      data-delete-key="${item.id}"
+                      class="p-1.5 rounded-md text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                      title="Delete Key"
+                    >
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        lucide.createIcons();
+      }
+
+      // -------------------------------------------------------
+      // 6. VIEW CODE MODAL GENERATOR (cURL / Python / JS)
+      // -------------------------------------------------------
+      function generateCodeSnippet(lang) {
+        const currentInput = el.userPromptInput.value.trim();
+        let messages = buildApiMessages(currentInput);
+
+        // If user hasn't sent any messages or typed anything yet, include a helpful placeholder user turn
+        if (messages.length === 0 || messages[messages.length - 1].role !== 'user') {
+          messages.push({ role: 'user', content: 'Explain why LPUs excel at low-latency LLM inference.' });
+        }
+
+        const payload = {
+          model: state.params.model,
+          messages,
+          temperature: Number(state.params.temperature),
+          max_tokens: Number(state.params.maxTokens),
+          top_p: Number(state.params.topP),
+          stream: Boolean(state.params.stream),
+        };
+        if (state.params.jsonMode) {
+          payload.response_format = { type: 'json_object' };
+        }
+
+        if (lang === 'curl') {
+          const jsonStr = JSON.stringify(payload, null, 2).replace(/'/g, "'\\''");
+          return `curl https://api.groq.com/openai/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer \${GROQ_API_KEY}" \\
+  -d '${jsonStr}'`;
+        }
+
+        if (lang === 'python') {
+          const pyMsgs = JSON.stringify(messages, null, 4).replace(/"([^"]+)":/g, '"$1":');
+          const respFormatLine = state.params.jsonMode ? `\n    response_format={"type": "json_object"},` : '';
+          const streamVal = state.params.stream ? 'True' : 'False';
+          const tail = state.params.stream
+            ? `for chunk in completion:\n    print(chunk.choices[0].delta.content or "", end="")`
+            : `print(completion.choices[0].message.content)`;
+
+          return `from groq import Groq
+
+client = Groq()
+
+completion = client.chat.completions.create(
+    model="${state.params.model}",
+    messages=${pyMsgs},
+    temperature=${payload.temperature},
+    max_tokens=${payload.max_tokens},
+    top_p=${payload.top_p},
+    stream=${streamVal},${respFormatLine}
+)
+
+${tail}`;
+        }
+
+        // JavaScript (Groq / Fetch)
+        const jsPayload = JSON.stringify(payload, null, 2);
+        return `import Groq from "groq-sdk";
+
+const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+
+async function main() {
+  const response = await groq.chat.completions.create(${jsPayload});
+
+  ${
+    state.params.stream
+      ? `for await (const chunk of response) {
+    process.stdout.write(chunk.choices[0]?.delta?.content || "");
+  }`
+      : `console.log(response.choices[0]?.message?.content);`
+  }
+}
+
+main();`;
+      }
+
+      function renderCodeModal() {
+        el.modalStrategyBadge.textContent = getStrategyLabel();
+        el.codeLangTabs.forEach((tab) => {
+          const active = tab.dataset.lang === state.modalLang;
+          tab.className = active
+            ? 'code-lang-tab px-3 py-1 rounded-md text-xs font-mono font-medium bg-groq-accent text-white'
+            : 'code-lang-tab px-3 py-1 rounded-md text-xs font-mono font-medium text-groq-muted hover:text-white';
+        });
+        el.modalCodeOutput.textContent = generateCodeSnippet(state.modalLang);
+      }
+
+      // -------------------------------------------------------
+      // 7. LOCAL ULTRA-FAST STREAMING SIMULATOR & LIVE API CALLER
+      // -------------------------------------------------------
+      function buildSimulatedReply(userText) {
+        const lower = userText.toLowerCase();
+        const activeShots = getActiveShots().filter((s) => s.user.trim() || s.assistant.trim());
+        const sysLower = state.params.systemPrompt.toLowerCase();
+        const isJson = state.params.jsonMode;
+
+        // Detect sentiment style from active shots or system prompt
+        const isSentiment =
+          sysLower.includes('sentiment') ||
+          activeShots.some((s) => s.assistant.toLowerCase().includes('sentiment:'));
+
+        const isExtractor =
+          sysLower.includes('extract') ||
+          sysLower.includes('entities') ||
+          activeShots.some((s) => s.assistant.includes('amount_usd'));
+
+        const isRefactor =
+          sysLower.includes('refactor') ||
+          lower.includes('refactor') ||
+          lower.includes('function ') ||
+          userText.includes('```');
+
+        // 1. Sentiment Classifier Simulation (adapts to Zero-Shot vs Few-Shot!)
+        if (isSentiment) {
+          const hasPos = /fast|instant|love|great|drop|dropped|amazing|good|clean|smooth/.test(lower);
+          const hasNeg = /crash|error|slow|hard|bug|fail|broken|500|bad|issue/.test(lower);
+          let label = 'NEUTRAL';
+          let conf = '0.86';
+          let driver = 'Informational product feedback';
+          if (hasPos && hasNeg) {
+            label = 'MIXED';
+            conf = '0.91';
+            driver = 'Fast token streaming praised; minor friction in docs navigation';
+          } else if (hasPos) {
+            label = 'POSITIVE';
+            conf = '0.96';
+            driver = 'High satisfaction with performance and speed';
+          } else if (hasNeg) {
+            label = 'NEGATIVE';
+            conf = '0.93';
+            driver = 'Reported friction or reliability issue';
+          }
+
+          if (isJson) {
+            return JSON.stringify({ sentiment: label, confidence: Number(conf), key_driver: driver }, null, 2);
+          }
+
+          // Few-shot / One-shot matches the exact pipe format in the shots!
+          if (activeShots.length > 0) {
+            return `Sentiment: ${label} | Confidence: ${conf} | Key Driver: ${driver}`;
+          }
+          // Zero-shot returns conversational unformatted analysis
+          return `Based on the message, the overall sentiment is **${label}** (estimated confidence ${conf}).\n\nReasoning: ${driver}.`;
+        }
+
+        // 2. JSON Entity Extractor Simulation
+        if (isExtractor || isJson) {
+          const personMatch = userText.match(/\b([A-Z][a-z]+ [A-Z][a-z]+)\b/);
+          const amountMatch = userText.match(/\$([\d,]+(?:\.\d+)?)/);
+          const dateMatch = userText.match(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}\b/i);
+          const companyMatch = userText.match(/(?:from|at|with)\s+([A-Z][A-Za-z0-9]+(?:\s+[A-Z][A-Za-z0-9]+)?)/);
+
+          const extracted = {
+            person: personMatch ? personMatch[1] : 'N/A',
+            company: companyMatch ? companyMatch[1] : 'Unknown Org',
+            date: dateMatch ? dateMatch[0] : 'Unspecified',
+            amount_usd: amountMatch ? Number(amountMatch[1].replace(/,/g, '')) : 0,
+          };
+
+          if (activeShots.length > 0 || isJson) {
+            return JSON.stringify(extracted, null, 2);
+          }
+          return `Extracted entities:\n- **Person:** ${extracted.person}\n- **Company:** ${extracted.company}\n- **Date:** ${extracted.date}\n- **Amount (USD):** $${extracted.amount_usd}`;
+        }
+
+        // 3. Code Refactor Simulation
+        if (isRefactor) {
+          if (lower.includes('sumpaidorders')) {
+            return `\`\`\`js\nconst sumPaidOrders = (orders = []) =>\n  (orders ?? [])\n    .filter(({ status }) => status === 'paid')\n    .reduce((sum, { amount = 0 }) => sum + amount, 0);\n\`\`\`\n\n**Improvements:** Replaced \`var\` and imperative loops with declarative \`.filter()\` and \`.reduce()\`, added nullish fallback guards, and avoided mutating intermediate state.`;
+          }
+          return `\`\`\`js\nexport const processItems = (items = []) =>\n  items\n    .filter(Boolean)\n    .map((item) => ({ ...item, processedAt: Date.now() }));\n\`\`\`\n\n**Summary:** Applied immutability, early default parameters, and concise arrow syntax${activeShots.length > 0 ? ' matching your reference example style' : ''}.`;
+        }
+
+        // 4. Generic Adaptive Response (respects shot formatting if present)
+        let prefix = '';
+        if (state.params.model === 'deepseek-r1-distill-llama-70b') {
+          prefix = `**Reasoning Summary:** Evaluated prompt with ${getStrategyLabel(activeShots.length)} context (temp=${state.params.temperature}, top_p=${state.params.topP}).\n\n`;
+        }
+
+        if (activeShots.length > 0) {
+          const sampleFormat = activeShots[0].assistant.trim();
+          const styleNote = sampleFormat.includes('|')
+            ? `Result: PROCESSED | Strategy: ${getStrategyLabel(activeShots.length)} | Query: "${userText.slice(0, 48)}${userText.length > 48 ? '...' : ''}"`
+            : `${prefix}Following your ${getStrategyLabel(activeShots.length)} demonstration pattern:\n\nProcessed input: \`${userText.slice(0, 80)}\`\n\n- **Model:** \`${state.params.model}\`\n- **Temperature:** \`${state.params.temperature}\`\n- **Strategy:** \`${getStrategyLabel(activeShots.length)}\` (${activeShots.length} example pair${activeShots.length === 1 ? '' : 's'} prepended)`;
+          return styleNote;
+        }
+
+        return `${prefix}Here is a direct **Zero-Shot** response from \`${state.params.model}\`:\n\nYou asked: *"${userText.trim()}"*\n\n\`\`\`json\n{\n  "strategy": "zero-shot",\n  "model": "${state.params.model}",\n  "temperature": ${state.params.temperature},\n  "max_tokens": ${state.params.maxTokens}\n}\n\`\`\`\n\nSwitch to **One-Shot** or **Few-Shot** in the top bar to condition the exact output structure with example pairs.`;
+      }
+
+      function sleep(ms, signal) {
+        return new Promise((resolve, reject) => {
+          const id = setTimeout(resolve, ms);
+          if (signal) {
+            signal.addEventListener(
+              'abort',
+              () => {
+                clearTimeout(id);
+                reject(new DOMException('Aborted', 'AbortError'));
+              },
+              { once: true }
+            );
+          }
+        });
+      }
+
+      function updateStreamingMessageDOM(msg) {
+        const target = document.getElementById(`msg-body-${msg.id}`);
+        if (!target) {
+          renderChatThread();
+          return;
+        }
+        target.innerHTML = `${formatAssistantContent(msg.content)}${msg.streaming ? '<span class="stream-cursor"></span>' : ''}`;
+        el.chatThread.scrollTop = el.chatThread.scrollHeight;
+      }
+
+      async function runInference() {
+        const promptText = el.userPromptInput.value.trim();
+        if (!promptText || state.isRunning) return;
+
+        state.isRunning = true;
+        state.abortController = new AbortController();
+        const signal = state.abortController.signal;
+
+        // Toggle Run button into Stop button
+        el.runBtn.innerHTML = `<i data-lucide="square" class="w-3.5 h-3.5 fill-current"></i><span>Stop</span>`;
+        lucide.createIcons();
+
+        const activeShotsSnapshot = getActiveShots().filter((s) => s.user.trim() || s.assistant.trim());
+        const strategyLabel = getStrategyLabel(activeShotsSnapshot.length);
+
+        // Push user message and empty assistant placeholder
+        const userMsg = { id: `u_${Date.now()}`, role: 'user', content: promptText };
+        const assistantMsg = {
+          id: `a_${Date.now()}`,
+          role: 'assistant',
+          model: state.params.model,
+          content: '',
+          streaming: true,
+          telemetry: null,
+        };
+
+        const payloadMessages = buildApiMessages(promptText);
+        const promptTokenCount = payloadMessages.reduce((acc, m) => acc + estimateTokens(m.content) + 4, 0);
+
+        state.messages.push(userMsg, assistantMsg);
+        el.userPromptInput.value = '';
+        renderChatThread();
+
+        const useLiveApi = Boolean(state.liveApiKey.trim());
+        const startTime = performance.now();
+        let firstTokenTime = null;
+
+        try {
+          if (useLiveApi) {
+            // LIVE API CALL (Groq or OpenAI-compatible)
+            const key = state.liveApiKey.trim();
+            const endpoint = key.startsWith('gsk_')
+              ? 'https://api.groq.com/openai/v1/chat/completions'
+              : 'https://api.openai.com/v1/chat/completions';
+
+            const body = {
+              model: state.params.model,
+              messages: payloadMessages,
+              temperature: Number(state.params.temperature),
+              max_tokens: Number(state.params.maxTokens),
+              top_p: Number(state.params.topP),
+              stream: Boolean(state.params.stream),
+            };
+            if (state.params.jsonMode) {
+              body.response_format = { type: 'json_object' };
+            }
+
+            const resp = await fetch(endpoint, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${key}`,
+              },
+              body: JSON.stringify(body),
+              signal,
+            });
+
+            if (!resp.ok) {
+              const errText = await resp.text();
+              throw new Error(`HTTP ${resp.status}: ${errText.slice(0, 240)}`);
+            }
+
+            let usageTokens = null;
+
+            if (state.params.stream && resp.body) {
+              const reader = resp.body.getReader();
+              const decoder = new TextDecoder();
+              let buffer = '';
+
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+                buffer = lines.pop() || '';
+
+                for (const line of lines) {
+                  const trimmed = line.trim();
+                  if (!trimmed.startsWith('data:')) continue;
+                  const dataStr = trimmed.slice(5).trim();
+                  if (dataStr === '[DONE]') continue;
+                  try {
+                    const parsed = JSON.parse(dataStr);
+                    const delta = parsed.choices?.[0]?.delta?.content;
+                    if (delta) {
+                      if (firstTokenTime === null) firstTokenTime = performance.now();
+                      assistantMsg.content += delta;
+                      updateStreamingMessageDOM(assistantMsg);
+                    }
+                    if (parsed.x_groq?.usage?.total_tokens) {
+                      usageTokens = parsed.x_groq.usage.total_tokens;
+                    } else if (parsed.usage?.total_tokens) {
+                      usageTokens = parsed.usage.total_tokens;
+                    }
+                  } catch {
+                    // ignore partial JSON chunk
+                  }
+                }
+              }
+            } else {
+              const json = await resp.json();
+              firstTokenTime = performance.now();
+              assistantMsg.content = json.choices?.[0]?.message?.content || '';
+              usageTokens = json.usage?.total_tokens || null;
+            }
+
+            const endTime = performance.now();
+            const ttftMs = Math.max(1, Math.round((firstTokenTime ?? endTime) - startTime));
+            const completionTokens = estimateTokens(assistantMsg.content);
+            const totalTokens = usageTokens || promptTokenCount + completionTokens;
+            const genSeconds = Math.max(0.02, (endTime - (firstTokenTime ?? startTime)) / 1000);
+            const tokensPerSec = (completionTokens / genSeconds).toFixed(1);
+
+            assistantMsg.streaming = false;
+            assistantMsg.telemetry = {
+              strategy: strategyLabel,
+              ttftMs,
+              tokensPerSec,
+              totalTokens,
+              mode: 'Live API',
+            };
+          } else {
+            // ULTRA-FAST LOCAL STREAMING SIMULATOR
+            const profile = MODEL_PROFILES[state.params.model] || MODEL_PROFILES['llama-3.3-70b-versatile'];
+            const fullResponse = buildSimulatedReply(promptText);
+            const simTtft = Math.round(
+              profile.ttftRange[0] + Math.random() * (profile.ttftRange[1] - profile.ttftRange[0])
+            );
+            const targetSpeed = profile.baseSpeed * (0.92 + Math.random() * 0.16);
+
+            await sleep(simTtft, signal);
+            firstTokenTime = performance.now();
+
+            if (state.params.stream) {
+              // Chunk by words/punctuation for realistic rapid token streaming
+              const chunks = fullResponse.match(/\S+\s*|\n+/g) || [fullResponse];
+              for (let i = 0; i < chunks.length; i++) {
+                assistantMsg.content += chunks[i];
+                updateStreamingMessageDOM(assistantMsg);
+                // Keep UI super snappy (~12–18ms per multi-token batch)
+                if (i < chunks.length - 1) {
+                  await sleep(14, signal);
+                }
+              }
+            } else {
+              await sleep(Math.min(450, Math.max(80, fullResponse.length * 1.2)), signal);
+              assistantMsg.content = fullResponse;
+            }
+
+            const completionTokens = Math.min(state.params.maxTokens, estimateTokens(assistantMsg.content));
+            const totalTokens = promptTokenCount + completionTokens;
+
+            assistantMsg.streaming = false;
+            assistantMsg.telemetry = {
+              strategy: strategyLabel,
+              ttftMs: simTtft,
+              tokensPerSec: targetSpeed.toFixed(1),
+              totalTokens,
+              mode: 'Simulated LPU',
+            };
+          }
+        } catch (err) {
+          assistantMsg.streaming = false;
+          if (err.name === 'AbortError') {
+            if (!assistantMsg.content) {
+              assistantMsg.content = '_Generation stopped by user._';
+            }
+          } else {
+            assistantMsg.error = true;
+            assistantMsg.content = `Inference error: ${err.message}`;
+          }
+        } finally {
+          state.isRunning = false;
+          state.abortController = null;
+          el.runBtn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i><span>Run</span>`;
+          lucide.createIcons();
+          renderChatThread();
+        }
+      }
+
+      // -------------------------------------------------------
+      // 8. EVENT BINDINGS
+      // -------------------------------------------------------
+
+      // Sidebar collapse/expand
+      el.sidebarToggleBtn.addEventListener('click', () => {
+        state.sidebarCollapsed = !state.sidebarCollapsed;
+        el.sidebar.classList.toggle('w-64', !state.sidebarCollapsed);
+        el.sidebar.classList.toggle('w-16', state.sidebarCollapsed);
+        document.querySelectorAll('.sidebar-label').forEach((n) => n.classList.toggle('hidden', state.sidebarCollapsed));
+        document.querySelector('.sidebar-brand')?.classList.toggle('hidden', state.sidebarCollapsed);
+        const header = document.getElementById('sidebar-header');
+        header.classList.toggle('justify-between', !state.sidebarCollapsed);
+        header.classList.toggle('justify-center', state.sidebarCollapsed);
+        el.collapsedKeyIndicator.classList.toggle('hidden', !state.sidebarCollapsed);
+        el.collapsedKeyIndicator.classList.toggle('flex', state.sidebarCollapsed);
+        el.sidebarToggleBtn.innerHTML = `<i data-lucide="${state.sidebarCollapsed ? 'panel-left-open' : 'panel-left-close'}" class="w-4 h-4"></i>`;
+        lucide.createIcons();
+      });
+
+      el.collapsedKeyIndicator.addEventListener('click', () => {
+        el.sidebarToggleBtn.click();
+        setTimeout(() => el.liveApiKeyInput.focus(), 180);
+      });
+
+      // Client-side view switching (Playground / API Keys / Docs)
+      el.navTabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const view = btn.dataset.view;
+          state.activeView = view;
+
+          el.navTabBtns.forEach((b) => {
+            const active = b.dataset.view === view;
+            b.className = active
+              ? 'nav-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors bg-groq-accent/15 text-groq-accent border border-groq-accent/30'
+              : 'nav-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-groq-muted hover:text-white hover:bg-groq-hover border border-transparent';
+          });
+
+          el.viewPanes.forEach((pane) => {
+            pane.classList.toggle('hidden', pane.id !== `view-${view}`);
+          });
+        });
+      });
+
+      // Live API Key input + persistence
+      el.liveApiKeyInput.value = state.liveApiKey;
+      renderSidebarModeBadge();
+
+      el.liveApiKeyInput.addEventListener('input', (e) => {
+        state.liveApiKey = e.target.value;
+        localStorage.setItem('groq_clone_live_key', state.liveApiKey);
+        renderSidebarModeBadge();
+      });
+
+      el.toggleLiveKeyVis.addEventListener('click', () => {
+        const isPwd = el.liveApiKeyInput.type === 'password';
+        el.liveApiKeyInput.type = isPwd ? 'text' : 'password';
+        el.toggleLiveKeyVis.innerHTML = `<i data-lucide="${isPwd ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>`;
+        lucide.createIcons();
+      });
+
+      // Strategy Pill Toggle (Zero / One / Few)
+      el.strategyPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          state.strategy = pill.dataset.strategy;
+          renderStrategyUI();
+        });
+      });
+
+      // Presets
+      el.presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = PRESETS[btn.dataset.preset];
+          if (!preset) return;
+          state.strategy = preset.strategy;
+          state.shots = structuredClone(preset.shots);
+          state.shotsCollapsed = false;
+          state.params.systemPrompt = preset.systemPrompt;
+          state.params.jsonMode = preset.jsonMode;
+
+          el.systemPromptInput.value = state.params.systemPrompt;
+          el.jsonModeToggle.checked = state.params.jsonMode;
+          el.userPromptInput.value = preset.sampleInput;
+
+          renderStrategyUI();
+          showToast(`Loaded "${preset.name}" preset`);
+        });
+      });
+
+      // Shot Builder Collapse, Add, Edit, Delete
+      el.shotCollapseBtn.addEventListener('click', () => {
+        state.shotsCollapsed = !state.shotsCollapsed;
+        renderStrategyUI();
+      });
+
+      el.addShotBtn.addEventListener('click', () => {
+        state.shots.push({ user: '', assistant: '' });
+        state.shotsCollapsed = false;
+        renderStrategyUI();
+      });
+
+      el.shotCardsWrapper.addEventListener('input', (e) => {
+        const target = e.target;
+        if (!target.classList.contains('shot-textarea')) return;
+        const idx = Number(target.dataset.shotIdx);
+        const field = target.dataset.shotField;
+        if (state.shots[idx]) {
+          state.shots[idx][field] = target.value;
+          renderPayloadSummary();
+        }
+      });
+
+      el.shotCardsWrapper.addEventListener('click', (e) => {
+        const removeBtn = e.target.closest('.remove-shot-btn');
+        if (!removeBtn) return;
+        const idx = Number(removeBtn.dataset.removeShot);
+        if (state.shots.length <= 1) {
+          state.shots[0] = { user: '', assistant: '' };
+        } else {
+          state.shots.splice(idx, 1);
+        }
+        renderStrategyUI();
+      });
+
+      // Chat Thread Copy Buttons (code blocks & full message)
+      el.chatThread.addEventListener('click', (e) => {
+        const codeBtn = e.target.closest('.msg-code-copy-btn');
+        if (codeBtn) {
+          copyText(decodeURIComponent(codeBtn.dataset.codeCopy), 'Code snippet copied');
+          return;
+        }
+        const fullBtn = e.target.closest('.msg-full-copy-btn');
+        if (fullBtn) {
+          copyText(decodeURIComponent(fullBtn.dataset.fullCopy), 'Response copied');
+        }
+      });
+
+      // Run / Stop & Cmd/Ctrl + Enter
+      el.runBtn.addEventListener('click', () => {
+        if (state.isRunning && state.abortController) {
+          state.abortController.abort();
+        } else {
+          runInference();
+        }
+      });
+
+      el.userPromptInput.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          if (!state.isRunning) runInference();
+        }
+      });
+
+      el.clearChatBtn.addEventListener('click', () => {
+        if (state.isRunning && state.abortController) {
+          state.abortController.abort();
+        }
+        state.messages = [];
+        renderChatThread();
+      });
+
+      // Right Configuration Drawer Sync (Sliders <-> Numbers)
+      function syncParamPair(slider, numberInput, min, max, key, isFloat = true) {
+        slider.addEventListener('input', () => {
+          const val = isFloat ? parseFloat(slider.value) : parseInt(slider.value, 10);
+          numberInput.value = val;
+          state.params[key] = val;
+        });
+        numberInput.addEventListener('input', () => {
+          let val = isFloat ? parseFloat(numberInput.value) : parseInt(numberInput.value, 10);
+          if (Number.isNaN(val)) return;
+          val = Math.max(min, Math.min(max, val));
+          slider.value = val;
+          state.params[key] = val;
+        });
+        numberInput.addEventListener('blur', () => {
+          let val = isFloat ? parseFloat(numberInput.value) : parseInt(numberInput.value, 10);
+          if (Number.isNaN(val)) val = state.params[key];
+          val = Math.max(min, Math.min(max, val));
+          numberInput.value = val;
+          slider.value = val;
+          state.params[key] = val;
+        });
+      }
+
+      syncParamPair(el.tempSlider, el.tempNumber, 0, 2, 'temperature', true);
+      syncParamPair(el.maxTokensSlider, el.maxTokensNumber, 1, 8192, 'maxTokens', false);
+      syncParamPair(el.topPSlider, el.topPNumber, 0, 1, 'topP', true);
+
+      el.modelSelect.addEventListener('change', (e) => {
+        state.params.model = e.target.value;
+        if (state.messages.length === 0) renderChatThread();
+      });
+
+      el.systemPromptInput.addEventListener('input', (e) => {
+        state.params.systemPrompt = e.target.value;
+        renderPayloadSummary();
+      });
+
+      el.jsonModeToggle.addEventListener('change', (e) => {
+        state.params.jsonMode = e.target.checked;
+      });
+
+      el.streamToggle.addEventListener('change', (e) => {
+        state.params.stream = e.target.checked;
+      });
+
+      el.resetParamsBtn.addEventListener('click', () => {
+        state.params = structuredClone(DEFAULT_PARAMS);
+        el.modelSelect.value = state.params.model;
+        el.systemPromptInput.value = state.params.systemPrompt;
+        el.tempSlider.value = el.tempNumber.value = state.params.temperature;
+        el.maxTokensSlider.value = el.maxTokensNumber.value = state.params.maxTokens;
+        el.topPSlider.value = el.topPNumber.value = state.params.topP;
+        el.jsonModeToggle.checked = state.params.jsonMode;
+        el.streamToggle.checked = state.params.stream;
+        renderPayloadSummary();
+        showToast('Parameters reset to defaults');
+      });
+
+      // Mobile drawer toggle
+      el.mobileConfigToggle.addEventListener('click', () => {
+        const isHidden = el.configDrawer.classList.contains('hidden');
+        if (isHidden) {
+          el.configDrawer.classList.remove('hidden');
+          el.configDrawer.classList.add('fixed', 'right-0', 'top-14', 'bottom-0', 'shadow-2xl');
+        } else {
+          el.configDrawer.classList.add('hidden');
+          el.configDrawer.classList.remove('fixed', 'right-0', 'top-14', 'bottom-0', 'shadow-2xl');
+        }
+      });
+
+      // View Code Modal
+      el.viewCodeBtn.addEventListener('click', () => {
+        renderCodeModal();
+        el.codeModal.classList.remove('hidden');
+      });
+
+      el.closeCodeModal.addEventListener('click', () => {
+        el.codeModal.classList.add('hidden');
+      });
+
+      el.codeModal.addEventListener('click', (e) => {
+        if (e.target === el.codeModal) el.codeModal.classList.add('hidden');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !el.codeModal.classList.contains('hidden')) {
+          el.codeModal.classList.add('hidden');
+        }
+      });
+
+      el.codeLangTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.modalLang = tab.dataset.lang;
+          renderCodeModal();
+        });
+      });
+
+      el.copyModalCodeBtn.addEventListener('click', () => {
+        copyText(el.modalCodeOutput.textContent, `${state.modalLang.toUpperCase()} snippet copied`);
+      });
+
+      // API Keys Tab Actions
+      function generateMockGskKey() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        let token = 'gsk_';
+        for (let i = 0; i < 48; i++) {
+          token += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return token;
+      }
+
+      function persistMockKeys() {
+        localStorage.setItem('groq_clone_mock_keys', JSON.stringify(state.mockKeys));
+      }
+
+      el.createApiKeyBtn.addEventListener('click', () => {
+        const label = el.newKeyNameInput.value.trim() || `playground-key-${state.mockKeys.length + 1}`;
+        state.mockKeys.unshift({
+          id: `key_${Date.now()}`,
+          name: label,
+          key: generateMockGskKey(),
+          created: new Date().toISOString().split('T')[0],
+          revealed: true,
+        });
+        el.newKeyNameInput.value = '';
+        persistMockKeys();
+        renderApiKeysTable();
+        showToast('New API key created');
+      });
+
+      el.apiKeysTbody.addEventListener('click', (e) => {
+        const revealBtn = e.target.closest('[data-reveal-key]');
+        if (revealBtn) {
+          const item = state.mockKeys.find((k) => k.id === revealBtn.dataset.revealKey);
+          if (item) {
+            item.revealed = !item.revealed;
+            renderApiKeysTable();
+          }
+          return;
+        }
+
+        const copyBtn = e.target.closest('[data-copy-key]');
+        if (copyBtn) {
+          const item = state.mockKeys.find((k) => k.id === copyBtn.dataset.copyKey);
+          if (item) copyText(item.key, 'API key copied');
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-delete-key]');
+        if (delBtn) {
+          state.mockKeys = state.mockKeys.filter((k) => k.id !== delBtn.dataset.deleteKey);
+          persistMockKeys();
+          renderApiKeysTable();
+          showToast('API key deleted');
+        }
+      });
+
+      // Docs Tab Copy Buttons
+      document.querySelectorAll('.doc-copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetEl = document.getElementById(btn.dataset.copyTarget);
+          if (targetEl) copyText(targetEl.textContent.trim(), 'Code copied');
+        });
+      });
+
+      // -------------------------------------------------------
+      // 9. INITIALIZATION
+      // -------------------------------------------------------
+      el.systemPromptInput.value = state.params.systemPrompt;
+      el.userPromptInput.value = PRESETS.sentiment.sampleInput;
+      renderStrategyUI();
+      renderChatThread();
+      renderApiKeysTable();
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
